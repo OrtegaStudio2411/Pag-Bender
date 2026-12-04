@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja fuerte — Bender | Proyecto de Robótica</title>
+<meta name="description" content="Caja fuerte electrónica de cartón con la forma de Bender, controlada con teclado matricial y Arduino Uno.">
+<style>
+:root{
+  --blanco:#FFFFFF; --gris-fondo:#F8FAFC; --gris:#F1F5F9; --gris-borde:#CBD5E1;
+  --azul-fondo:#EFF6FF; --azul-borde:#BFDBFE; --azul:#2563EB; --azul-oscuro:#1D4ED8;
+  --carbon:#1E293B; --pizarra:#475569;
+  --sombra:0 1px 2px rgba(30,41,59,.05),0 4px 12px rgba(30,41,59,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--blanco);color:var(--carbon);line-height:1.65}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--carbon);line-height:1.2}
+:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+.contenedor{width:min(1060px,92%);margin:0 auto}
+
+/* Navegación */
+.barra{position:sticky;top:0;z-index:20;background:var(--blanco);border-bottom:1px solid var(--gris-borde)}
+.barra .contenedor{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0}
+.barra strong{font-family:Georgia,serif;white-space:nowrap}
+.barra ul{list-style:none;display:flex;gap:2px;overflow-x:auto}
+.barra a{display:block;padding:8px 11px;font-size:.92rem;color:var(--pizarra);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+.barra a:hover{color:var(--azul)}
+.barra a.activo{color:var(--azul);font-weight:600;border-bottom-color:var(--azul)}
+
+/* Encabezado */
+.portada{padding:60px 0 66px;background:var(--gris-fondo);border-bottom:1px solid var(--gris-borde)}
+.portada .contenedor{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+.etiqueta{display:inline-block;padding:4px 14px;border:1px solid var(--azul-borde);background:var(--azul-fondo);color:var(--azul-oscuro);border-radius:999px;font-size:.85rem;font-weight:600;margin-bottom:16px}
+.portada h1{font-size:clamp(2.1rem,5vw,3.2rem)}
+.portada h1 span{color:var(--azul)}
+.resumen{margin:20px 0 28px;color:var(--pizarra);max-width:58ch;font-size:1.05rem}
+.botones{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;padding:10px 20px;border-radius:6px;font-weight:600;font-size:.95rem;text-decoration:none;border:2px solid var(--azul);color:var(--azul);background:var(--blanco);transition:background .2s,color .2s}
+.btn:hover{background:var(--azul-fondo)}
+.btn.principal{background:var(--azul);color:#fff}
+.btn.principal:hover{background:var(--azul-oscuro);border-color:var(--azul-oscuro)}
+
+/* Figuras */
+figure{background:var(--blanco);border:1px solid var(--gris-borde);border-radius:10px;padding:10px;box-shadow:var(--sombra)}
+.foto{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:var(--gris)}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 75%;z-index:1}
+.respaldo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;text-align:center;font-size:.88rem;color:var(--pizarra);border:2px dashed var(--gris-borde);border-radius:6px}
+.respaldo code{background:var(--blanco);border:1px solid var(--gris-borde);padding:1px 8px;border-radius:4px;color:var(--carbon)}
+.respaldo svg{width:70%;max-height:78%}
+.foto.fallo img{display:none}
+figcaption{padding:10px 4px 2px;font-size:.87rem;color:var(--pizarra)}
+
+/* Secciones */
+section{padding:68px 0}
+section.alt{background:var(--gris-fondo);border-top:1px solid var(--gris-borde);border-bottom:1px solid var(--gris-borde)}
+.titulo{margin-bottom:28px}
+.titulo h2{font-size:clamp(1.6rem,3vw,2.05rem)}
+.titulo h2::after{content:"";display:block;width:54px;height:4px;background:var(--azul);border-radius:2px;margin-top:10px}
+.titulo p{margin-top:12px;color:var(--pizarra);max-width:68ch}
+.dos-col{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
+.texto p{color:var(--pizarra);max-width:62ch}
+.texto p+p{margin-top:12px}
+
+/* Tarjetas alternadas: gris, azul, gris, azul... */
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.tarjeta{border-radius:10px;padding:22px;background:var(--gris);border:1px solid var(--gris-borde);transition:transform .2s,box-shadow .2s}
+.tarjeta:hover{transform:translateY(-2px);box-shadow:var(--sombra)}
+.rejilla>.tarjeta:nth-child(even),.alterna>.tarjeta:nth-child(even){background:var(--azul-fondo);border-color:var(--azul-borde);border-top:4px solid var(--azul)}
+.rejilla>.tarjeta:nth-child(odd),.alterna>.tarjeta:nth-child(odd){border-top:4px solid var(--gris-borde)}
+.tarjeta h3{font-size:1.08rem;margin-bottom:8px}
+.tarjeta p,.tarjeta li{font-size:.95rem;color:var(--pizarra)}
+.tarjeta h3 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--azul);color:#fff;font:700 .85rem "Segoe UI",Arial,sans-serif;margin-right:8px;vertical-align:2px}
+.tarjeta ul{margin:6px 0 0 18px}
+
+/* Componentes */
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.lista h3{font-size:1.15rem;margin-bottom:6px}
+.lista ul{list-style:none;margin:8px 0 0}
+.lista li{padding:9px 0 9px 20px;position:relative;border-bottom:1px solid var(--gris-borde);color:var(--carbon);font-size:.96rem}
+.lista li:last-child{border-bottom:0}
+.lista li::before{content:"";position:absolute;left:1px;top:17px;width:8px;height:8px;border-radius:2px;background:var(--azul)}
+.lista li.pend{color:var(--pizarra);font-style:italic}
+.lista li.pend span,td.pend span{border-bottom:1px dashed var(--azul)}
+
+/* Tabla */
+.tabla{overflow-x:auto;background:var(--blanco);border:1px solid var(--gris-borde);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:520px}
+caption{text-align:left;padding:12px 18px;font-size:.88rem;color:var(--pizarra);border-bottom:1px solid var(--gris-borde)}
+thead th{background:var(--azul);color:#fff;text-align:left;padding:12px 18px;font-size:.92rem}
+tbody th,tbody td{text-align:left;padding:12px 18px;border-bottom:1px solid var(--gris-borde);vertical-align:top}
+tbody th{width:34%;color:var(--carbon)}
+tbody tr:nth-child(odd){background:var(--gris)}
+tbody tr:nth-child(even){background:var(--azul-fondo)}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+td.pend{color:var(--pizarra);font-style:italic}
+
+/* Integrantes */
+.integrantes{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.integrantes li{border-radius:10px;padding:18px 8px;text-align:center;font-family:Georgia,serif;font-size:1.08rem;background:var(--gris);border:1px solid var(--gris-borde);border-bottom:4px solid var(--gris-borde)}
+.integrantes li:nth-child(even){background:var(--azul-fondo);border-color:var(--azul-borde);border-bottom-color:var(--azul)}
+
+footer{background:var(--carbon);color:#E2E8F0;text-align:center;padding:24px 0;font-size:.9rem;border-top:4px solid var(--azul)}
+
+@media(max-width:900px){
+  .portada .contenedor,.dos-col{grid-template-columns:1fr}
+  .integrantes{grid-template-columns:repeat(2,1fr)}
+  .barra strong{display:none}
+  section{padding:48px 0}
+  .portada{padding:40px 0 48px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="barra" aria-label="Navegación principal">
+  <div class="contenedor">
+    <strong>Caja Fuerte Robótica</strong>
+    <ul>
+      <li><a href="#objetivo">Objetivo</a></li>
+      <li><a href="#funcionamiento">Funcionamiento</a></li>
+      <li><a href="#finalidad">Finalidad</a></li>
+      <li><a href="#componentes">Componentes</a></li>
+      <li><a href="#especificaciones">Especificaciones</a></li>
+      <li><a href="#conclusiones">Conclusiones</a></li>
+      <li><a href="#integrantes">Integrantes</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="portada">
+  <div class="contenedor">
+    <div>
+      <h1>Caja Fuerte Robótica <span>— Bender</span></h1>
+      <p class="resumen">Caja fuerte electrónica de cartón con la forma del personaje Bender, de la serie Futurama. La puerta de su baúl se abre cuando el usuario ingresa la contraseña correcta en un teclado matricial conectado a un Arduino Uno.</p>
+      <div class="botones">
+        <a class="btn principal" href="#objetivo">Objetivo</a>
+        <a class="btn" href="#funcionamiento">Funcionamiento</a>
+        <a class="btn" href="#componentes">Componentes</a>
+        <a class="btn" href="#integrantes">Integrantes</a>
+      </div>
+    </div>
+   <figure>
+      <div class="foto">
+        <div class="respaldo">
+          <span>Imagen del personaje o prototipo</span>
+          <code>bender.jpg.jpeg</code>
+        </div>
+        <img src="bender.jpg.jpeg" alt="Imagen del personaje Bender" onerror="this.parentElement.classList.add('fallo')">
+      </div>
+      <figcaption>Bender — Caja Fuerte Robótica.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+<section id="objetivo">
+  <div class="contenedor">
+    <div class="titulo"><h2>Objetivo del proyecto</h2></div>
+    <div class="dos-col">
+      <div class="texto">
+        <p>Construir una caja fuerte electrónica con control de acceso por contraseña, integrada en una figura de Bender hecha de cartón. El sistema impide abrir el compartimento del personaje hasta que se ingresa la clave correcta en el teclado matricial.</p>
+        <p>El proyecto reúne tres áreas de trabajo: electrónica, para conectar el teclado y el microcontrolador; programación, para leer y validar la clave; y fabricación, para construir la estructura y el baúl.</p>
+      </div>
+     <figure>
+        <div class="foto">
+          <div class="respaldo"><span>Fotografía del prototipo</span><code>bender2.jpg.jpeg</code></div>
+          <img src="bender2.jpg.jpeg" alt="Prototipo de cartón de Bender" onerror="this.parentElement.classList.add('fallo')">
+        </div>
+        <figcaption>Figura 1. Prototipo de cartón.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="funcionamiento" class="alt">
+  <div class="contenedor">
+    <div class="titulo">
+      <h2>Funcionamiento del proyecto</h2>
+      <p>El sistema opera en una secuencia de pasos que termina en uno de dos resultados posibles.</p>
+    </div>
+    <div class="rejilla">
+      <article class="tarjeta"><h3><span class="n">1</span>Ingreso de la clave</h3><p>El usuario digita la contraseña en el teclado matricial, tecla por tecla.</p></article>
+      <article class="tarjeta"><h3><span class="n">2</span>Lectura de las teclas</h3><p>El Arduino Uno detecta cada tecla pulsada y va formando el código ingresado.</p></article>
+      <article class="tarjeta"><h3><span class="n">3</span>Validación</h3><p>El microcontrolador compara el código ingresado con la contraseña definida en el programa.</p></article>
+      <article class="tarjeta"><h3><span class="n">4</span>Clave correcta</h3><p>El microcontrolador acciona el mecanismo de apertura y se libera la puerta del compartimento tipo baúl.</p></article>
+      <article class="tarjeta"><h3><span class="n">5</span>Clave incorrecta</h3><p>La puerta permanece cerrada y el sistema notifica el error. El usuario puede volver a intentarlo.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="finalidad">
+  <div class="contenedor">
+    <div class="titulo">
+      <h2>Finalidad y características</h2>
+      <p>La finalidad es educativa y práctica: aplicar en un objeto concreto la entrada de datos, la lógica de decisión y el control de un mecanismo, usando materiales de bajo costo.</p>
+    </div>
+    <div class="rejilla">
+      <article class="tarjeta"><h3>Acceso por contraseña</h3><p>La clave se ingresa en un teclado matricial leído por el microcontrolador.</p></article>
+      <article class="tarjeta"><h3>Compartimento tipo baúl</h3><p>La puerta del cuerpo de Bender solo se libera cuando el sistema autoriza el acceso.</p></article>
+      <article class="tarjeta"><h3>Indicación de estado</h3><p>El prototipo informa si el código fue aceptado o rechazado.</p></article>
+      <article class="tarjeta"><h3>Diseño temático</h3><p>La estructura reproduce la figura de Bender: cabeza con visor, cuerpo y baúl.</p></article>
+      <article class="tarjeta"><h3>Estructura ligera</h3><p>El cuerpo es de cartón, con refuerzos en las uniones y en la puerta.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="componentes" class="alt">
+  <div class="contenedor">
+    <div class="titulo">
+      <h2>Componentes y materiales</h2>
+      <p>Se separan los componentes del circuito de los materiales de la estructura. Las líneas en cursiva con subrayado punteado son datos que el grupo debe completar.</p>
+    </div>
+    <div class="dos alterna">
+      <article class="tarjeta lista">
+        <h3>Componentes del circuito y electrónica</h3>
+        <ul>
+          <li>Arduino Uno</li>
+          <li>Teclado matricial</li>
+          <li>Cables de red</li>
+          <li>Cables jumper</li>
+          <li>Servomotor</li>
+          <li>Luces Leds</li>
+          <li>Buzzer</li>
+          <li>Power Bank</li>
+        </ul>
+      </article>
+      <article class="tarjeta lista">
+        <h3>Materiales de la estructura (Bender de cartón)</h3>
+        <ul>
+          <li>Cartón para el cuerpo, la cabeza y la puerta del baúl</li>
+          <li>Pegamento y silicona</li>
+          <li>Cinta adhesiva</li>
+          <li>Refuerzos estructurales</li>
+          <li>Pintura y acabados</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="especificaciones">
+  <div class="contenedor">
+    <div class="titulo"><h2>Especificaciones técnicas</h2></div>
+    <div class="tabla">
+      <table>
+        <thead><tr><th scope="col">Parámetro</th><th scope="col">Descripción</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Microcontrolador</th><td>Arduino Uno</td></tr>
+          <tr><th scope="row">Interfaz de entrada</th><td>Teclado matricial</td></tr>
+          <tr><th scope="row">Método de acceso</th><td>Contraseña numérica</td></tr>
+          <tr><th scope="row">Mecanismo de apertura</th><td>Puerta tipo baúl en la figura de cartón</td></tr>
+          <tr><th scope="row">Actuador / cerradura</th><td>Servo</td></tr>
+          <tr><th scope="row">Indicadores de estado</th><td>Luces leds</td></tr>
+          <tr><th scope="row">Cableado</th><td>Cables jumper y cables de red</td></tr>
+          <tr><th scope="row">Alimentación</th><td>Power Bank</td></tr>
+          <tr><th scope="row">Estructura</th><td>Cartón con refuerzos y acabados</td></tr>
+          <tr><th scope="row">Estado del prototipo</th><td>Prototipo para demostración académica</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="conclusiones" class="alt">
+  <div class="contenedor">
+    <div class="titulo"><h2>Conclusiones</h2></div>
+    <div class="rejilla">
+      <article class="tarjeta"><h3>Resultados</h3><p>Se construyó un prototipo de caja fuerte con la forma de Bender en el que la apertura del compartimento depende de una contraseña ingresada en un teclado matricial y evaluada por un Arduino Uno.</p></article>
+      <article class="tarjeta"><h3>Aprendizajes</h3><p>El grupo integró electrónica, programación y fabricación en un mismo producto, y comprendió cómo un microcontrolador lee una entrada, toma una decisión y controla un mecanismo.</p></article>
+      <article class="tarjeta"><h3>Posibles mejoras</h3><p>Permitir el cambio de contraseña desde el teclado, bloquear el sistema tras varios intentos fallidos y reforzar el mecanismo de la puerta.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="integrantes">
+  <div class="contenedor">
+    <div class="titulo"><h2>Integrantes del grupo</h2></div>
+    <ul class="integrantes">
+      <li>Chilan</li><li>Coello</li><li>Egas</li><li>Marín</li><li>Ortega</li>
+      <li>Tacuri</li><li>Suarez</li><li>Liberio</li><li>Pincay</li><li>Sanchez</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>Caja Fuerte Robótica — Bender</footer>
+
+<script>
+// Resalta en la navegación la sección que se está viendo
+(function(){
+  var enlaces=[].slice.call(document.querySelectorAll('.barra ul a'));
+  var secs=enlaces.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function marcar(){
+    var y=window.scrollY+120,act=-1;
+    secs.forEach(function(s,i){if(s.offsetTop<=y)act=i});
+    enlaces.forEach(function(a,i){a.classList.toggle('activo',i===act)});
+  }
+  window.addEventListener('scroll',marcar,{passive:true});marcar();
+})();
+</script>
+</body>
+</html>
